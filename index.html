@@ -1203,4 +1203,100 @@
       if (slider) slider.value = activeVideoEl.muted ? 0 : activeVideoEl.volume;
     }
 
-    function changeVolume
+    function changeVolume(val) {
+      if (!activeVideoEl) return;
+      const vol = parseFloat(val);
+      activeVideoEl.volume = vol;
+      activeVideoEl.muted = vol === 0;
+      const btn = document.getElementById("muteBtn");
+      if (btn) btn.textContent = vol === 0 ? "🔇" : "🔊";
+    }
+
+    function changeSpeed(val) {
+      if (!activeVideoEl) return;
+      activeVideoEl.playbackRate = parseFloat(val);
+    }
+
+    function toggleFullscreen() {
+      const stage = document.getElementById("playerStage");
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    function updateTimeline() {
+      if (!activeVideoEl) return;
+      const seekBar = document.getElementById("seekBar");
+      const readout = document.getElementById("timeReadout");
+      const cur = activeVideoEl.currentTime || 0;
+      const dur = activeVideoEl.duration || 0;
+
+      if (seekBar && dur > 0) {
+        seekBar.value = (cur / dur) * 100;
+      }
+      if (readout) {
+        readout.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      }
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const total = Math.floor(sec);
+      const mins = Math.floor(total / 60);
+      const remSec = total % 60;
+      return `${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+    }
+
+    function showCenterBadge(label) {
+      const badge = document.getElementById("centerBadge");
+      const badgeText = document.getElementById("centerBadgeText");
+      if (!badge || !badgeText) return;
+
+      badgeText.textContent = label;
+      badge.classList.add("show");
+      clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(() => {
+        badge.classList.remove("show");
+      }, 650);
+    }
+
+    function closeModal() {
+      persistCurrentProgress();
+      const modal = document.getElementById("playerModal");
+      const stage = document.getElementById("playerStage");
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      modal.classList.remove("open");
+      activeVideoEl = null;
+      activeMovie = null;
+      stage.classList.remove("playing");
+      stage.innerHTML = "";
+      setupHero();
+      renderCatalog();
+    }
+
+    function closeModalOnBackdrop(event) {
+      if (event.target.id === "playerModal") {
+        closeModal();
+      }
+    }
+
+    function convertToYoutubeEmbed(url) {
+      if (url.includes("/embed/")) return url;
+      const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return match ? `https://www.youtube.com/embed/${match[1]}` : url;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
