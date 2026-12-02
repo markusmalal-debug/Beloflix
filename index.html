@@ -853,6 +853,7 @@
     let activeMovie = null;
     let activeVideoEl = null;
     let badgeTimer = null;
+   
     let currentHeroMovie = null;
 
     function getGenresArray(movie) {
@@ -963,6 +964,10 @@
         currentHeroMovie = MOVIES[Math.floor(Math.random() * MOVIES.length)];
       }
       const heroMovie = currentHeroMovie;
+      
+      const preImg = new Image();
+      preImg.src = heroMovie.poster;
+      document.getElementById("heroSection").style.backgroundImage = `url('${heroMovie.poster}')`;
 
       document.getElementById("heroSection").style.backgroundImage = `url('${heroMovie.poster}')`;
       document.getElementById("heroTitle").textContent = heroMovie.title;
@@ -1124,7 +1129,7 @@
 
         card.innerHTML = `
           <div class="poster-wrap">
-            <img src="${movie.poster}" alt="${escapeHtml(movie.title)}" loading="lazy" />
+            <img src="${movie.poster}" alt="${escapeHtml(movie.title)}"  />
             <button class="watchlist-mini-btn ${isSaved ? "saved" : ""}" title="${isSaved ? "Odstrániť z Môjho zoznamu" : "Pridať do Môjho zoznamu"}" onclick="toggleWatchlist(${movie.id}, event)">${isSaved ? "✓" : "+"}</button>
             <div class="play-overlay">
               <div class="play-circle">▶</div>
