@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beloflix – Sleduj filmy online</title>
+  <style>
+    :root {
+      --bg-main: #141414;
+      --bg-card: #1f1f1f;
+      --bg-modal: #181818;
+      --red: #e50914;
+      --red-hover: #f40612;
+      --text-main: #ffffff;
+      --text-muted: #a3a3a3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      padding: 0 4%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85) 10%, rgba(0,0,0,0));
+      z-index: 100;
+      transition: background-color 0.3s ease;
+    }
+    .navbar.scrolled {
+      background-color: #141414;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .brand {
+      color: var(--red);
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      user-select: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      list-style: none;
+      font-size: 14px;
+    }
+    .nav-links li {
+      color: #e5e5e5;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .nav-links li:hover, .nav-links li.active {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 5px 10px;
+      border-radius: 4px;
+    }
+    .search-wrap input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      width: 200px;
+    }
+    .search-wrap input::placeholder { color: #999; }
+
+    .genre-select {
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      height: 76vh;
+      min-height: 460px;
+      background-size: cover;
+      background-position: center 25%;
+      display: flex;
+      align-items: center;
+      padding: 0 4%;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to right, rgba(20,20,20,0.92) 22%, rgba(20,20,20,0.35) 65%, rgba(20,20,20,0.1) 100%),
+        linear-gradient(to top, #141414 4%, transparent 35%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 560px;
+      margin-top: 40px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      padding: 3px 8px;
+      border-radius: 2px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+    .hero-title {
+      font-size: clamp(32px, 5vw, 54px);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 14px;
+      text-shadow: 2px 2px 10px rgba(0,0,0,0.7);
+    }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: #46d369;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .hero-meta span.year, .hero-meta span.genre-pill {
+      color: #d2d2d2;
+      font-weight: normal;
+    }
+    .hero-meta span.genre-pill {
+      border: 1px solid #666;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .hero-desc {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e5e5e5;
+      margin-bottom: 22px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hero-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background-color 0.2s;
+    }
+    .btn:hover { transform: scale(1.03); }
+    .btn-play {
+      background-color: #ffffff;
+      color: #000000;
+    }
+    .btn-play:hover { background-color: rgba(255,255,255,0.82); }
+    .btn-info {
+      background-color: rgba(109, 109, 110, 0.7);
+      color: #ffffff;
+    }
+    .btn-info:hover { background-color: rgba(109, 109, 110, 0.45); }
+
+    /* Genre Filter Pills Bar */
+    .genre-bar {
+      padding: 10px 4% 4px 4%;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 5;
+    }
+    .pill-btn {
+      background: #262626;
+      color: #e5e5e5;
+      border: 1px solid #3a3a3a;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pill-btn:hover { background: #383838; }
+    .pill-btn.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Main Rows & Grid */
+    .catalog {
+      padding: 14px 4% 60px 4%;
+    }
+    .row-section {
+      margin-bottom: 34px;
+    }
+    .row-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #e5e5e5;
+    }
+    .movies-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    /* Movie Card */
+    .movie-card {
+      background-color: var(--bg-card);
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .movie-card:hover {
+      transform: scale(1.05);
+      z-index: 10;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.85);
+    }
+    .poster-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #2a2a2a;
+      overflow: hidden;
+    }
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .watchlist-mini-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 4;
+      background: rgba(20, 20, 20, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+    .watchlist-mini-btn:hover { background: rgba(255,255,255,0.22); }
+    .watchlist-mini-btn.saved {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.25);
+      z-index: 3;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--red);
+    }
+
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .movie-card:hover .play-overlay { opacity: 1; }
+    .play-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(229, 9, 20, 0.92);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      padding-left: 3px;
+    }
+    .card-body {
+      padding: 10px 12px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .card-genre {
+      color: #d2d2d2;
+      background: #2e2e2e;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--text-muted);
+      font-size: 16px;
+    }
+
+    /* Video Player Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-modal);
+      width: 100%;
+      max-width: 940px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.9);
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(20, 20, 20, 0.85);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 25;
+    }
+    .modal-close:hover { background: var(--red); }
+
+    /* Custom Beloflix Video Player */
+    .player-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      user-select: none;
+      overflow: hidden;
+    }
+    .player-stage video, .player-stage iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    .center-pause-indicator {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .center-pause-indicator.show { opacity: 1; }
+    .center-pause-badge {
+      background: rgba(0, 0, 0, 0.72);
+      border: 2px solid rgba(255,255,255,0.8);
+      color: #fff;
+      padding: 14px 22px;
+      border-radius: 50px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .controls-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 65%, transparent 100%);
+      padding: 24px 16px 12px 16px;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+      z-index: 15;
+    }
+    .player-stage.playing:not(:hover) .controls-overlay {
+      opacity: 0;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .seek-bar {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.3);
+      outline: none;
+      cursor: pointer;
+    }
+    .seek-bar::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--red);
+      cursor: pointer;
+    }
+    .seek-bar::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: var(--red);
+      cursor: pointer;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .controls-left, .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ctrl-btn {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+    .ctrl-btn:hover { background: rgba(255,255,255,0.22); }
+    .ctrl-btn.primary {
+      background: var(--red);
+      border-color: var(--red);
+    }
+    .ctrl-btn.primary:hover { background: var(--red-hover); }
+    .ctrl-btn.active-cc {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+
+    .time-readout {
+      font-size: 12.5px;
+      color: #e5e5e5;
+      font-variant-numeric: tabular-nums;
+    }
+    .volume-slider {
+      width: 75px;
+      accent-color: var(--red);
+      cursor: pointer;
+    }
+    .speed-select {
+      background: rgba(20,20,20,0.9);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .modal-info {
+      padding: 20px 24px;
+    }
+    .modal-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .modal-info h2 {
+      font-size: 24px;
+    }
+    .modal-sub {
+      color: #46d369;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .modal-desc {
+      color: #d2d2d2;
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+
+    footer {
+      border-top: 1px solid #262626;
+      padding: 24px 4%;
+      color: #757575;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .search-wrap input { width: 135px; }
+      .hero { height: 62vh; }
+      .volume-slider { width: 55px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-left">
+      <div class="brand" onclick="resetFilters()">BELOFLIX</div>
+      <ul class="nav-links" id="navLinks">
+        <li class="active" data-filter="Domov" onclick="resetFilters()">Domov</li>
+        <li data-filter="Môj zoznam" onclick="toggleMyListView()">Môj zoznam</li>
+        <li data-filter="Akčný" onclick="filterByGenre('Akčný')">Akčné</li>
+        <li data-filter="Sci-Fi" onclick="filterByGenre('Sci-Fi')">Sci-Fi</li>
+        <li data-filter="Komédia" onclick="filterByGenre('Komédia')">Komédie</li>
+        <li data-filter="Dokument" onclick="filterByGenre('Dokument')">Dokumenty</li>
+      </ul>
+    </div>
+    <div class="nav-right">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="Hľadať film, žáner..." oninput="renderCatalog()" />
+      </div>
+      <select class="genre-select" id="genreSelect" onchange="filterByGenre(this.value)">
+        <option value="Všetky">Všetky žánre</option>
+      </select>
+    </div>
+  </nav>
+
+  <!-- Hero Banner -->
+  <header class="hero" id="heroSection">
+    <div class="hero-content">
+      <div class="hero-badge">Beloflix Originál</div>
+      <h1 class="hero-title" id="heroTitle">Názov filmu</h1>
+      <div class="hero-meta">
+        <span>98 % zhoda</span>
+        <span class="year" id="heroYear">2026</span>
+        <span class="genre-pill" id="heroGenre">Žáner</span>
+        <span class="year" id="heroDuration">1 h 45 m</span>
+      </div>
+      <p class="hero-desc" id="heroDesc">Popis filmu...</p>
+      <div class="hero-buttons">
+        <button class="btn btn-play" id="heroPlayBtn">▶ Prehrať</button>
+        <button class="btn btn-info" id="heroWatchlistBtn">+ Môj zoznam</button>
+        <button class="btn btn-info" id="heroInfoBtn">ⓘ Viac informácií</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Genre Pills -->
+  <div class="genre-bar" id="genrePills"></div>
+
+  <!-- Catalog -->
+  <main class="catalog" id="catalogContainer"></main>
+
+  <!-- Video Player Modal -->
+  <div class="modal-backdrop" id="playerModal" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="player-stage" id="playerStage"></div>
+      <div class="modal-info">
+        <div class="modal-header-row">
+          <h2 id="modalTitle">Názov filmu</h2>
+          <button class="ctrl-btn" id="modalWatchlistBtn" onclick="toggleWatchlistFromModal()">+ Môj zoznam</button>
+        </div>
+        <div class="modal-sub" id="modalMeta">2026 • Akčný • 1 h 50 m</div>
+        <p class="modal-desc" id="modalDesc">Popis filmu</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>BELOFLIX © 2026 – Súkromná filmotéka cez GitHub</span>
+    <span>Ovládanie: Medzerník = Pauza/Prehrať • Šípky vľavo/vpravo = ±10 s</span>
+  </footer>
+
+  <script>
+    /* =====================================================================
+       ZOZNAM FILMOV
+       - subtitlesUrl: voliteľný odkaz na súbor titulkov (.vtt), napr. "titulky/film1-sk.vtt"
+       ===================================================================== */
+    const MOVIES = [
+      {
+        id: 1,
+        title: "Obliehanie Tobruku: Stratený denník",
+        genre: "Historický",
+        year: 2026,
+        duration: "1 h 54 m",
+        featured: true,
+        poster: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+        subtitlesUrl: "",
+        description: "Dramatický pohľad na 241 dní obrany severoafrického prístavu pri rieke Bell-o-witch pod velením Marshalla Porneliusa Huberta."
+      },
+      {
+        id: 2,
+        title: "Kybernetický horizont",
+        genre: "Sci-Fi",
+        year: 2025,
+        duration: "2 h 12 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+        subtitlesUrl: "",
+        description: "V roku 2089 objaví posádka orbitálnej stanice signál z hlbokého vesmíru, ktorý prepíše dejiny ľudskej civilizácie."
+      },
+      {
+        id: 3,
+        title: "Nočná jazda",
+        genre: "Akčný",
+        year: 2024,
+        duration: "1 h 42 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        subtitlesUrl: "",
+        description: "Bývalý pretekár má jedinú noc na to, aby doručil tajný balík naprieč mestom plným prenasledovateľov."
+      },
+      {
+        id: 4,
+        title: "Tajomstvá divokej prírody",
+        genre: "Dokument",
+        year: 2025,
+        duration: "58 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+        subtitlesUrl: "",
+        description: "Dychberúce zábery z najodľahlejších pohorí sveta a príbehy zvierat, ktoré prežijú aj v extrémnych podmienkach."
+      },
+      {
+        id: 5,
+        title: "Dovolenka bez plánu",
+        genre: "Komédia",
+        year: 2023,
+        duration: "1 h 36 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+        subtitlesUrl: "",
+        description: "Keď sa partia kamarátov pomýli v rezervácii leteniek, namiesto luxusného rezortu skončí na opustenom ostrove."
+      },
+      {
+        id: 6,
+        title: "Posledná hliadka v púšti",
+        genre: "Akčný",
+        year: 2026,
+        duration: "2 h 05 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1542401886-65d6c61db217?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+        subtitlesUrl: "",
+        description: "Malá prieskumná jednotka musí prejsť nepriateľským územím skôr, než vypukne piesočná búrka."
+      }
+    ];
+
+    const STORAGE_WATCHLIST = "beloflix_watchlist_v1";
+    const STORAGE_PROGRESS = "beloflix_progress_v1";
+
+    let watchlistIds = loadJson(STORAGE_WATCHLIST, []);
+    let watchProgress = loadJson(STORAGE_PROGRESS, {}); // { [movieId]: { time, duration } }
+
+    let activeGenre = "Všetky";
+    let myListOnly = false;
+    let activeMovie = null;
+    let activeVideoEl = null;
+    let badgeTimer = null;
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveWatchlist() {
+      try { localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(watchlistIds)); } catch (e) {}
+    }
+
+    function saveProgress() {
+      try { localStorage.setItem(STORAGE_PROGRESS, JSON.stringify(watchProgress)); } catch (e) {}
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initGenres();
+      setupHero();
+      renderCatalog();
+    });
+
+    window.addEventListener("scroll", () => {
+      const nav = document.getElementById("navbar");
+      nav.classList.toggle("scrolled", window.scrollY > 30);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      const modalOpen = document.getElementById("playerModal").classList.contains("open");
+      if (!modalOpen) return;
+
+      if (e.code === "Escape") {
+        closeModal();
+      } else if (activeVideoEl) {
+        if (e.code === "Space") {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.code === "ArrowRight") {
+          e.preventDefault();
+          skipSeconds(10);
+        } else if (e.code === "ArrowLeft") {
+          e.preventDefault();
+          skipSeconds(-10);
+        }
+      }
+    });
+
+    function getUniqueGenres() {
+      const genres = new Set(MOVIES.map(m => m.genre));
+      return ["Všetky", ...Array.from(genres)];
+    }
+
+    function initGenres() {
+      const genres = getUniqueGenres();
+      const select = document.getElementById("genreSelect");
+      const pills = document.getElementById("genrePills");
+
+      select.innerHTML = "";
+      pills.innerHTML = "";
+
+      genres.forEach(genre => {
+        const opt = document.createElement("option");
+        opt.value = genre;
+        opt.textContent = genre === "Všetky" ? "Všetky žánre" : genre;
+        select.appendChild(opt);
+
+        const btn = document.createElement("button");
+        btn.className = "pill-btn" + (!myListOnly && genre === activeGenre ? " active" : "");
+        btn.textContent = genre;
+        btn.onclick = () => filterByGenre(genre);
+        pills.appendChild(btn);
+      });
+    }
+
+    function updateNavActive() {
+      document.querySelectorAll("#navLinks li").forEach(li => {
+        const val = li.getAttribute("data-filter");
+        if (myListOnly) {
+          li.classList.toggle("active", val === "Môj zoznam");
+        } else if (activeGenre === "Všetky") {
+          li.classList.toggle("active", val === "Domov");
+        } else {
+          li.classList.toggle("active", val === activeGenre);
+        }
+      });
+    }
+
+    function setupHero() {
+      const heroMovie = MOVIES.find(m => m.featured) || MOVIES[0];
+      if (!heroMovie) return;
+
+      document.getElementById("heroSection").style.backgroundImage = `url('${heroMovie.poster}')`;
+      document.getElementById("heroTitle").textContent = heroMovie.title;
+      document.getElementById("heroYear").textContent = heroMovie.year;
+      document.getElementById("heroGenre").textContent = heroMovie.genre;
+      document.getElementById("heroDuration").textContent = heroMovie.duration;
+      document.getElementById("heroDesc").textContent = heroMovie.description;
+
+      const prog = watchProgress[heroMovie.id];
+      const hasResume = prog && prog.time > 10 && (!prog.duration || prog.time < prog.duration - 15);
+      document.getElementById("heroPlayBtn").textContent = hasResume
+        ? `▶ Pokračovať (${formatTime(prog.time)})`
+        : "▶ Prehrať";
+
+      document.getElementById("heroPlayBtn").onclick = () => openMovie(heroMovie);
+      document.getElementById("heroInfoBtn").onclick = () => openMovie(heroMovie);
+      syncWatchlistButton(document.getElementById("heroWatchlistBtn"), heroMovie.id, true);
+      document.getElementById("heroWatchlistBtn").onclick = () => {
+        toggleWatchlist(heroMovie.id);
+        setupHero();
+      };
+    }
+
+    function syncWatchlistButton(btn, movieId, withPrefix) {
+      if (!btn) return;
+      const saved = watchlistIds.includes(movieId);
+      btn.textContent = saved
+        ? (withPrefix ? "✓ V mojom zozname" : "✓ V zozname")
+        : (withPrefix ? "+ Môj zoznam" : "+ Zoznam");
+    }
+
+    function toggleWatchlist(movieId, event) {
+      if (event) event.stopPropagation();
+      const idx = watchlistIds.indexOf(movieId);
+      if (idx >= 0) {
+        watchlistIds.splice(idx, 1);
+      } else {
+        watchlistIds.push(movieId);
+      }
+      saveWatchlist();
+      renderCatalog();
+      if (activeMovie && activeMovie.id === movieId) {
+        syncWatchlistButton(document.getElementById("modalWatchlistBtn"), movieId, true);
+      }
+    }
+
+    function toggleWatchlistFromModal() {
+      if (!activeMovie) return;
+      toggleWatchlist(activeMovie.id);
+    }
+
+    function filterByGenre(genre) {
+      myListOnly = false;
+      activeGenre = genre;
+      document.getElementById("genreSelect").value = genre;
+
+      document.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.textContent === genre);
+      });
+      updateNavActive();
+      renderCatalog();
+    }
+
+    function toggleMyListView() {
+      myListOnly = true;
+      document.querySelectorAll(".pill-btn").forEach(btn => btn.classList.remove("active"));
+      updateNavActive();
+      renderCatalog();
+    }
+
+    function resetFilters() {
+      myListOnly = false;
+      document.getElementById("searchInput").value = "";
+      filterByGenre("Všetky");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getContinueWatchingMovies() {
+      return MOVIES.filter(m => {
+        const p = watchProgress[m.id];
+        return p && p.time > 10 && (!p.duration || p.time < p.duration - 15);
+      });
+    }
+
+    function renderCatalog() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const container = document.getElementById("catalogContainer");
+      container.innerHTML = "";
+
+      const filtered = MOVIES.filter(movie => {
+        const matchesMyList = !myListOnly || watchlistIds.includes(movie.id);
+        const matchesGenre = myListOnly || activeGenre === "Všetky" || movie.genre === activeGenre;
+        const matchesQuery =
+          !query ||
+          movie.title.toLowerCase().includes(query) ||
+          movie.genre.toLowerCase().includes(query) ||
+          movie.description.toLowerCase().includes(query) ||
+          String(movie.year).includes(query);
+        return matchesMyList && matchesGenre && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        const msg = myListOnly && !query
+          ? "Zatiaľ nemáš v sekcii <strong>Môj zoznam</strong> žiadne filmy. Klikni na <strong>+</strong> pri filme."
+          : `Nenašli sa žiadne filmy pre „<strong>${escapeHtml(query)}</strong>“.`;
+        container.innerHTML = `<div class="empty-state">${msg}</div>`;
+        return;
+      }
+
+      if (query || myListOnly || activeGenre !== "Všetky") {
+        const title = query
+          ? `Výsledky vyhľadávania (${filtered.length})`
+          : myListOnly
+          ? `Môj zoznam (${filtered.length})`
+          : `Žáner: ${activeGenre}`;
+        container.appendChild(createRowSection(title, filtered));
+        return;
+      }
+
+      const continueList = getContinueWatchingMovies();
+      if (continueList.length > 0) {
+        container.appendChild(createRowSection("Pokračovať v sledovaní", continueList));
+      }
+
+      const myListMovies = MOVIES.filter(m => watchlistIds.includes(m.id));
+      if (myListMovies.length > 0) {
+        container.appendChild(createRowSection("Môj zoznam", myListMovies));
+      }
+
+      container.appendChild(createRowSection("Populárne na Beloflixe", filtered));
+
+      const genres = Array.from(new Set(MOVIES.map(m => m.genre)));
+      genres.forEach(genre => {
+        const genreMovies = MOVIES.filter(m => m.genre === genre);
+        container.appendChild(createRowSection(genre, genreMovies));
+      });
+    }
+
+    function createRowSection(title, moviesList) {
+      const section = document.createElement("section");
+      section.className = "row-section";
+
+      const heading = document.createElement("h2");
+      heading.className = "row-title";
+      heading.textContent = title;
+      section.appendChild(heading);
+
+      const grid = document.createElement("div");
+      grid.className = "movies-grid";
+
+      moviesList.forEach(movie => {
+        const isSaved = watchlistIds.includes(movie.id);
+        const prog = watchProgress[movie.id];
+        const pct = prog && prog.duration > 0 ? Math.min(100, Math.round((prog.time / prog.duration) * 100)) : 0;
+
+        const card = document.createElement("div");
+        card.className = "movie-card";
+        card.onclick = () => openMovie(movie);
+
+        card.innerHTML = `
+          <div class="poster-wrap">
+            <img src="${movie.poster}" alt="${escapeHtml(movie.title)}" loading="lazy" />
+            <button class="watchlist-mini-btn ${isSaved ? "saved" : ""}" title="${isSaved ? "Odstrániť z Môjho zoznamu" : "Pridať do Môjho zoznamu"}" onclick="toggleWatchlist(${movie.id}, event)">${isSaved ? "✓" : "+"}</button>
+            <div class="play-overlay">
+              <div class="play-circle">▶</div>
+            </div>
+            ${pct > 2 && pct < 98 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
+          </div>
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(movie.title)}</div>
+            <div class="card-meta">
+              <span>${movie.year} • ${movie.duration}</span>
+              <span class="card-genre">${escapeHtml(movie.genre)}</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      section.appendChild(grid);
+      return section;
+    }
+
+    function openMovie(movie) {
+      activeMovie = movie;
+      const modal = document.getElementById("playerModal");
+      const stage = document.getElementById("playerStage");
+      activeVideoEl = null;
+
+      document.getElementById("modalTitle").textContent = movie.title;
+      document.getElementById("modalMeta").textContent = `${movie.year} • ${movie.genre} • ${movie.duration}`;
+      document.getElementById("modalDesc").textContent = movie.description;
+      syncWatchlistButton(document.getElementById("modalWatchlistBtn"), movie.id, true);
+
+      if (movie.videoUrl.includes("youtube.com") || movie.videoUrl.includes("youtu.be")) {
+        const embedUrl = convertToYoutubeEmbed(movie.videoUrl);
+        stage.classList.remove("playing");
+        stage.innerHTML = `<iframe src="${embedUrl}?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+      } else {
+        const hasSubtitles = Boolean(movie.subtitlesUrl && movie.subtitlesUrl.trim());
+        const trackTag = hasSubtitles
+          ? `<track id="subTrack" kind="subtitles" srclang="sk" label="Slovenčina" src="${escapeHtml(movie.subtitlesUrl)}" default />`
+          : "";
+
+        stage.innerHTML = `
+          <video id="beloVideo" autoplay playsinline crossorigin="anonymous" poster="${movie.poster}">
+            <source src="${movie.videoUrl}" type="video/mp4" />
+            ${trackTag}
+            Tvoj prehliadač nepodporuje prehrávanie videa.
+          </video>
+
+          <div class="center-pause-indicator" id="centerBadge">
+            <div class="center-pause-badge" id="centerBadgeText">⏸ Pauza</div>
+          </div>
+
+          <div class="controls-overlay" onclick="event.stopPropagation()">
+            <div class="timeline-row">
+              <input type="range" class="seek-bar" id="seekBar" min="0" max="100" step="0.1" value="0" />
+            </div>
+            <div class="controls-bar">
+              <div class="controls-left">
+                <button class="ctrl-btn primary" id="playPauseBtn" onclick="togglePlayPause()">⏸ Pauza</button>
+                <button class="ctrl-btn" onclick="skipSeconds(-10)">⏪ -10s</button>
+                <button class="ctrl-btn" onclick="skipSeconds(10)">+10s ⏩</button>
+                <button class="ctrl-btn" id="muteBtn" onclick="toggleMute()">🔊</button>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1" oninput="changeVolume(this.value)" />
+                <span class="time-readout" id="timeReadout">00:00 / 00:00</span>
+              </div>
+
+              <div class="controls-right">
+                ${hasSubtitles ? `<button class="ctrl-btn active-cc" id="ccBtn" onclick="toggleSubtitles()" title="Zapnúť/vypnúť titulky">CC</button>` : ""}
+                <select class="speed-select" id="speedSelect" onchange="changeSpeed(this.value)" title="Rýchlosť prehrávania">
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2x</option>
+                </select>
+                <button class="ctrl-btn" onclick="toggleFullscreen()">⛶ Celá obrazovka</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const video = document.getElementById("beloVideo");
+        activeVideoEl = video;
+
+        const savedProg = watchProgress[movie.id];
+        video.addEventListener("loadedmetadata", () => {
+          if (savedProg && savedProg.time > 10 && (!video.duration || savedProg.time < video.duration - 15)) {
+            video.currentTime = savedProg.time;
+            showCenterBadge(`▶ Pokračuje sa od ${formatTime(savedProg.time)}`);
+          }
+          updateTimeline();
+        });
+
+        video.addEventListener("click", togglePlayPause);
+        video.addEventListener("play", () => {
+          stage.classList.add("playing");
+          const btn = document.getElementById("playPauseBtn");
+          if (btn) btn.textContent = "⏸ Pauza";
+          showCenterBadge("▶ Prehráva sa");
+        });
+        video.addEventListener("pause", () => {
+          stage.classList.remove("playing");
+          const btn = document.getElementById("playPauseBtn");
+          if (btn) btn.textContent = "▶ Prehrať";
+          persistCurrentProgress();
+          showCenterBadge("⏸ Pauza");
+        });
+        video.addEventListener("timeupdate", () => {
+          updateTimeline();
+          if (video.duration > 0) {
+            watchProgress[movie.id] = { time: video.currentTime, duration: video.duration };
+            saveProgress();
+          }
+        });
+
+        const seekBar = document.getElementById("seekBar");
+        seekBar.addEventListener("input", () => {
+          if (!video.duration) return;
+          video.currentTime = (seekBar.value / 100) * video.duration;
+        });
+      }
+
+      modal.classList.add("open");
+    }
+
+    function persistCurrentProgress() {
+      if (!activeMovie || !activeVideoEl || !activeVideoEl.duration) return;
+      watchProgress[activeMovie.id] = {
+        time: activeVideoEl.currentTime,
+        duration: activeVideoEl.duration
+      };
+      saveProgress();
+    }
+
+    function toggleSubtitles() {
+      if (!activeVideoEl || !activeVideoEl.textTracks || !activeVideoEl.textTracks.length) return;
+      const track = activeVideoEl.textTracks[0];
+      const ccBtn = document.getElementById("ccBtn");
+      const enable = track.mode !== "showing";
+      track.mode = enable ? "showing" : "hidden";
+      if (ccBtn) {
+        ccBtn.classList.toggle("active-cc", enable);
+      }
+      showCenterBadge(enable ? "CC Titulky zapnuté" : "CC Titulky vypnuté");
+    }
+
+    function togglePlayPause() {
+      if (!activeVideoEl) return;
+      if (activeVideoEl.paused) {
+        activeVideoEl.play();
+      } else {
+        activeVideoEl.pause();
+      }
+    }
+
+    function skipSeconds(sec) {
+      if (!activeVideoEl) return;
+      activeVideoEl.currentTime = Math.max(0, Math.min(activeVideoEl.duration || 0, activeVideoEl.currentTime + sec));
+      showCenterBadge(sec > 0 ? `+${sec} s` : `${sec} s`);
+    }
+
+    function toggleMute() {
+      if (!activeVideoEl) return;
+      activeVideoEl.muted = !activeVideoEl.muted;
+      const btn = document.getElementById("muteBtn");
+      const slider = document.getElementById("volumeSlider");
+      if (btn) btn.textContent = activeVideoEl.muted || activeVideoEl.volume === 0 ? "🔇" : "🔊";
+      if (slider) slider.value = activeVideoEl.muted ? 0 : activeVideoEl.volume;
+    }
+
+    function changeVolume(val) {
+      if (!activeVideoEl) return;
+      const vol = parseFloat(val);
+      activeVideoEl.volume = vol;
+      activeVideoEl.muted = vol === 0;
+      const btn = document.getElementById("muteBtn");
+      if (btn) btn.textContent = vol === 0 ? "🔇" : "🔊";
+    }
+
+    function changeSpeed(val) {
+      if (!activeVideoEl) return;
+      activeVideoEl.playbackRate = parseFloat(val);
+    }
+
+    function toggleFullscreen() {
+      const stage = document.getElementById("playerStage");
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    function updateTimeline() {
+      if (!activeVideoEl) return;
+      const seekBar = document.getElementById("seekBar");
+      const readout = document.getElementById("timeReadout");
+      const cur = activeVideoEl.currentTime || 0;
+      const dur = activeVideoEl.duration || 0;
+
+      if (seekBar && dur > 0) {
+        seekBar.value = (cur / dur) * 100;
+      }
+      if (readout) {
+        readout.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      }
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const total = Math.floor(sec);
+      const mins = Math.floor(total / 60);
+      const remSec = total % 60;
+      return `${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+    }
+
+    function showCenterBadge(label) {
+      const badge = document.getElementById("centerBadge");
+      const badgeText = document.getElementById("centerBadgeText");
+      if (!badge || !badgeText) return;
+
+      badgeText.textContent = label;
+      badge.classList.add("show");
+      clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(() => {
+        badge.classList.remove("show");
+      }, 650);
+    }
+
+    function closeModal() {
+      persistCurrentProgress();
+      const modal = document.getElementById("playerModal");
+      const stage = document.getElementById("playerStage");
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      modal.classList.remove("open");
+      activeVideoEl = null;
+      activeMovie = null;
+      stage.classList.remove("playing");
+      stage.innerHTML = "";
+      setupHero();
+      renderCatalog();
+    }
+
+    function closeModalOnBackdrop(event) {
+      if (event.target.id === "playerModal") {
+        closeModal();
+      }
+    }
+
+    function convertToYoutubeEmbed(url) {
+      if (url.includes("/embed/")) return url;
+      const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return match ? `https://www.youtube.com/embed/${match[1]}` : url;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
