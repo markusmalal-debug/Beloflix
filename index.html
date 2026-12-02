@@ -616,6 +616,8 @@
         <li data-filter="Western" onclick="filterByGenre('Western')">Western</li>
         <li data-filter="Psychologický triller" onclick="filterByGenre('Psychologický triller')">Psychologický triller</li>
         <li data-filter="Vojnový" onclick="filterByGenre('Vojnový')">Vojnový</li>
+        <li data-filter="Fantasy" onclick="filterByGenre('Fantasy')">Fantasy</li>
+        <li data-filter="Mysteriózny" onclick="filterByGenre('Mysteriózny')">Mysteriózny</li>
       </ul>
     </div>
     <div class="nav-right">
@@ -756,7 +758,7 @@
       },
           {
         id: 7,
-        title: "Svine Club",
+        title: "Swine Club",
         genre: ["Akčný", "Psychologický triller"],
         year: 1999,
         duration: "1 m 29 s",
@@ -768,15 +770,15 @@
       },
        {
         id: 8,
-        title: "Posledná hliadka v púšti",
-        genre: "Akčný",
+        title: "Belovič Files",
+        genre: "Dokument",
         year: 2026,
-        duration: "2 h 05 m",
+        duration: "1 m 03 s",
         featured: false,
-        poster: "https://images.unsplash.com/photo-1542401886-65d6c61db217?auto=format&fit=crop&w=900&q=80",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+        poster: "BF.jpg",
+        videoUrl: "Belovič Files.mp4",
         subtitlesUrl: "",
-        description: "Malá prieskumná jednotka musí prejsť nepriateľským územím skôr, než vypukne piesočná búrka."
+        description: "Pravda vychádza na povrch. Od luxusného sídla pri mori a divokých párty až po ostrý súdny proces a zákulisie – Belovič Files odhaľuje príbeh, ktorý nenechá nikoho chladným."
       },
       {
         id: 9,
@@ -789,7 +791,55 @@
         videoUrl: "Záliv svíň.mov",
         subtitlesUrl: "",
         description: "Záliv má svojich strážcov a Erik velí útoku. V bahne zákopov, pod paľbou a s diviakmi v pätách ide o jediné – získať územie späť a ukázať, komu patrí."
-      }
+      },
+             {
+        id: 10,
+        title: "The Tale of Bell-o-witch",
+        genre: ["Fantasy","Mysteriózny", "Akčný", "Horor"],
+        year: 2018,
+        duration: "1 m 18 s",
+        featured: false,
+        poster: "Tale.jpg",
+        videoUrl: "The Tale of Bell-o-witch.mp4",
+        subtitlesUrl: "",
+        description: "Keď kliatba ožije, noc nemá žiadne zľutovanie."
+      },
+      {
+        id: 11,
+        title: "Posledná hliadka v púšti",
+        genre: "Akčný",
+        year: 2026,
+        duration: "2 h 05 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1542401886-65d6c61db217?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+        subtitlesUrl: "",
+        description: "Malá prieskumná jednotka musí prejsť nepriateľským územím skôr, než vypukne piesočná búrka."
+      },
+       {
+        id: 12,
+        title: "Posledná hliadka v púšti",
+        genre: "Akčný",
+        year: 2026,
+        duration: "2 h 05 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1542401886-65d6c61db217?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+        subtitlesUrl: "",
+        description: "Malá prieskumná jednotka musí prejsť nepriateľským územím skôr, než vypukne piesočná búrka."
+      },
+       {
+        id: 13,
+        title: "Posledná hliadka v púšti",
+        genre: "Akčný",
+        year: 2026,
+        duration: "2 h 05 m",
+        featured: false,
+        poster: "https://images.unsplash.com/photo-1542401886-65d6c61db217?auto=format&fit=crop&w=900&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+        subtitlesUrl: "",
+        description: "Malá prieskumná jednotka musí prejsť nepriateľským územím skôr, než vypukne piesočná búrka."
+      },
     ];
 
     const STORAGE_WATCHLIST = "beloflix_watchlist_v1";
@@ -803,6 +853,7 @@
     let activeMovie = null;
     let activeVideoEl = null;
     let badgeTimer = null;
+    let currentHeroMovie = null;
 
     function getGenresArray(movie) {
       if (Array.isArray(movie.genre)) return movie.genre.filter(Boolean);
@@ -907,8 +958,11 @@
     }
 
     function setupHero() {
-      const heroMovie = MOVIES.find(m => m.featured) || MOVIES[0];
-      if (!heroMovie) return;
+      if (!MOVIES.length) return;
+      if (!currentHeroMovie) {
+        currentHeroMovie = MOVIES[Math.floor(Math.random() * MOVIES.length)];
+      }
+      const heroMovie = currentHeroMovie;
 
       document.getElementById("heroSection").style.backgroundImage = `url('${heroMovie.poster}')`;
       document.getElementById("heroTitle").textContent = heroMovie.title;
