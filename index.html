@@ -672,6 +672,7 @@
   <script>
     /* =====================================================================
        ZOZNAM FILMOV
+       - genre: môže byť text ("Komédia") alebo zoznam žánrov (["Akčný", "Thriller"])
        - subtitlesUrl: voliteľný odkaz na súbor titulkov (.vtt), napr. "titulky/film1-sk.vtt"
        ===================================================================== */
     const MOVIES = [
@@ -690,7 +691,7 @@
       {
         id: 2,
         title: "Grand Theft Auto - Bacon City",
-        genre: "Akčný", "Thriller",
+        genre: ["Akčný", "Thriller"],
         year: 2026,
         duration: "1 m 9 s",
         featured: false,
@@ -761,6 +762,19 @@
     let activeVideoEl = null;
     let badgeTimer = null;
 
+    function getGenresArray(movie) {
+      if (Array.isArray(movie.genre)) return movie.genre.filter(Boolean);
+      return movie.genre ? [movie.genre] : [];
+    }
+
+    function formatGenres(movie) {
+      return getGenresArray(movie).join(" • ");
+    }
+
+    function hasGenre(movie, genre) {
+      return getGenresArray(movie).includes(genre);
+    }
+
     function loadJson(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -810,7 +824,8 @@
     });
 
     function getUniqueGenres() {
-      const genres = new Set(MOVIES.map(m => m.genre));
+      const genres = new Set();
+      MOVIES.forEach(m => getGenresArray(m).forEach(g => genres.add(g)));
       return ["Všetky", ...Array.from(genres)];
     }
 
@@ -856,7 +871,7 @@
       document.getElementById("heroSection").style.backgroundImage = `url('${heroMovie.poster}')`;
       document.getElementById("heroTitle").textContent = heroMovie.title;
       document.getElementById("heroYear").textContent = heroMovie.year;
-      document.getElementById("heroGenre").textContent = heroMovie.genre;
+      document.getElementById("heroGenre").textContent = formatGenres(heroMovie);
       document.getElementById("heroDuration").textContent = heroMovie.duration;
       document.getElementById("heroDesc").textContent = heroMovie.description;
 
@@ -943,11 +958,11 @@
 
       const filtered = MOVIES.filter(movie => {
         const matchesMyList = !myListOnly || watchlistIds.includes(movie.id);
-        const matchesGenre = myListOnly || activeGenre === "Všetky" || movie.genre === activeGenre;
+        const matchesGenre = myListOnly || activeGenre === "Všetky" || hasGenre(movie, activeGenre);
         const matchesQuery =
           !query ||
           movie.title.toLowerCase().includes(query) ||
-          movie.genre.toLowerCase().includes(query) ||
+          formatGenres(movie).toLowerCase().includes(query) ||
           movie.description.toLowerCase().includes(query) ||
           String(movie.year).includes(query);
         return matchesMyList && matchesGenre && matchesQuery;
@@ -983,9 +998,9 @@
 
       container.appendChild(createRowSection("Populárne na Beloflixe", filtered));
 
-      const genres = Array.from(new Set(MOVIES.map(m => m.genre)));
+      const genres = getUniqueGenres().filter(g => g !== "Všetky");
       genres.forEach(genre => {
-        const genreMovies = MOVIES.filter(m => m.genre === genre);
+        const genreMovies = MOVIES.filter(m => hasGenre(m, genre));
         container.appendChild(createRowSection(genre, genreMovies));
       });
     }
@@ -1024,7 +1039,7 @@
             <div class="card-title">${escapeHtml(movie.title)}</div>
             <div class="card-meta">
               <span>${movie.year} • ${movie.duration}</span>
-              <span class="card-genre">${escapeHtml(movie.genre)}</span>
+              <span class="card-genre">${escapeHtml(formatGenres(movie))}</span>
             </div>
           </div>
         `;
@@ -1042,7 +1057,7 @@
       activeVideoEl = null;
 
       document.getElementById("modalTitle").textContent = movie.title;
-      document.getElementById("modalMeta").textContent = `${movie.year} • ${movie.genre} • ${movie.duration}`;
+      document.getElementById("modalMeta").textContent = `${movie.year} • ${formatGenres(movie)} • ${movie.duration}`;
       document.getElementById("modalDesc").textContent = movie.description;
       syncWatchlistButton(document.getElementById("modalWatchlistBtn"), movie.id, true);
 
