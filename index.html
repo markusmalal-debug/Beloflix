@@ -941,6 +941,24 @@
     const STORAGE_WATCHLIST = "beloflix_watchlist_v1";
     const STORAGE_PROGRESS = "beloflix_progress_v1";
 
+    const STORAGE_VIEWS = "beloflix_views_v1";
+    let watchViews = loadJson(STORAGE_VIEWS, {}); // { [movieId]: pocetZhliadnuti }
+
+    function saveViews() {
+      try { localStorage.setItem(STORAGE_VIEWS, JSON.stringify(watchViews)); } catch (e) {}
+    }
+
+    function getViewsCount(movieId) {
+      return Number(watchViews[movieId] || 0);
+    }
+
+    function formatViews(count) {
+      const n = Number(count || 0);
+      if (n === 1) return "1 zhliadnutie";
+      if (n >= 2 && n <= 4) return `${n} zhliadnutia`;
+      return `${n} zhliadnutí`;
+    }
+
     let watchlistIds = loadJson(STORAGE_WATCHLIST, []);
     let watchProgress = loadJson(STORAGE_PROGRESS, {}); // { [movieId]: { time, duration } }
 
@@ -1194,6 +1212,12 @@
 
       container.appendChild(createRowSection("Populárne na Beloflixe", filtered));
 
+      const popularByViews = [...MOVIES].sort((a, b) => getViewsCount(b.id) - getViewsCount(a.id));
+      const hasAnyViews = popularByViews.some(m => getViewsCount(m.id) > 0);
+      if (hasAnyViews) {
+        container.appendChild(createRowSection("Najpopulárnejšie", popularByViews));
+      }
+
       const genres = getUniqueGenres().filter(g => g !== "Všetky");
       genres.forEach(genre => {
         const genreMovies = MOVIES.filter(m => hasGenre(m, genre));
@@ -1234,7 +1258,7 @@
           <div class="card-body">
             <div class="card-title">${escapeHtml(movie.title)}</div>
             <div class="card-meta">
-              <span>${movie.year} • ${movie.duration}</span>
+              <span>${movie.year} • ${movie.duration} • ${escapeHtml(formatViews(getViewsCount(movie.id)))}</span>
               <span class="card-genre">${escapeHtml(formatGenres(movie))}</span>
             </div>
           </div>
@@ -1248,12 +1272,14 @@
 
     function openMovie(movie) {
       activeMovie = movie;
+      watchViews[movie.id] = getViewsCount(movie.id) + 1;
+      saveViews();
       const modal = document.getElementById("playerModal");
       const stage = document.getElementById("playerStage");
       activeVideoEl = null;
 
       document.getElementById("modalTitle").textContent = movie.title;
-      document.getElementById("modalMeta").textContent = `${movie.year} • ${formatGenres(movie)} • ${movie.duration}`;
+      document.getElementById("modalMeta").textContent = `${movie.year} • ${formatGenres(movie)} • ${movie.duration} • ${formatViews(getViewsCount(movie.id))}`;
       document.getElementById("modalDesc").textContent = movie.description;
       syncWatchlistButton(document.getElementById("modalWatchlistBtn"), movie.id, true);
 
