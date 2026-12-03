@@ -422,12 +422,14 @@
       user-select: none;
       overflow: hidden;
     }
-    .player-stage video, .player-stage iframe {
+        .player-stage video, .player-stage iframe {
       width: 100%;
       height: 100%;
+      object-fit: contain;
       border: none;
       display: block;
     }
+
     .center-pause-indicator {
       position: absolute;
       inset: 0;
@@ -1355,14 +1357,7 @@
       activeVideoEl.playbackRate = parseFloat(val);
     }
 
-    function toggleFullscreen() {
-      const stage = document.getElementById("playerStage");
-      if (!document.fullscreenElement) {
-        stage.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
-    }
+    
 
     function updateTimeline() {
       if (!activeVideoEl) return;
@@ -1376,6 +1371,38 @@
       }
       if (readout) {
         readout.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      }
+    }
+    function toggleFullscreen() {
+      const stage = document.getElementById("playerStage");
+      const video = activeVideoEl || document.getElementById("beloVideo");
+
+      // iPhone / iOS Safari prehrávač na celú obrazovku
+      if (video && typeof video.webkitEnterFullscreen === "function") {
+        try {
+          video.webkitEnterFullscreen();
+          return;
+        } catch (e) {}
+      }
+
+      const isFs =
+        document.fullscreenElement ||
+        document.webkitFullscreenElement;
+
+      if (!isFs) {
+        if (stage && typeof stage.requestFullscreen === "function") {
+          stage.requestFullscreen().catch(() => {});
+        } else if (stage && typeof stage.webkitRequestFullscreen === "function") {
+          stage.webkitRequestFullscreen();
+        } else if (video && typeof video.requestFullscreen === "function") {
+          video.requestFullscreen().catch(() => {});
+        }
+      } else {
+        if (typeof document.exitFullscreen === "function") {
+          document.exitFullscreen().catch(() => {});
+        } else if (typeof document.webkitExitFullscreen === "function") {
+          document.webkitExitFullscreen();
+        }
       }
     }
 
