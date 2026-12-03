@@ -498,6 +498,19 @@
       max-height: 100dvh;
       }
 
+    .player-stage:hover .controls-overlay,
+    .player-stage.user-active .controls-overlay,
+    .player-stage:not(.playing) .controls-overlay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .player-stage:fullscreen video,
+    .player-stage:-webkit-full-screen video {
+      width: 100%;
+      height: 100%;
+      max-height: 100dvh;
+    }
     .seek-bar::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
@@ -1752,40 +1765,56 @@
       }
     }
 
-        function toggleFullscreen() {
+      function toggleFullscreen() {
       const stage = document.getElementById("playerStage");
       const video = activeVideoEl || document.getElementById("beloVideo");
-
-      if (video && typeof video.webkitEnterFullscreen === "function") {
-        try {
-          video.webkitEnterFullscreen();
-          return;
-        } catch (e) {}
-      }
+      if (!stage) return;
 
       const isFs =
         document.fullscreenElement ||
         document.webkitFullscreenElement;
 
       if (!isFs) {
-        const target = video || stage;
-        if (target && typeof target.requestFullscreen === "function") {
-          target.requestFullscreen().catch(() => {
-            if (stage && typeof stage.requestFullscreen === "function") {
-              stage.requestFullscreen().catch(() => {});
+        if (typeof stage.requestFullscreen === "function") {
+          stage.requestFullscreen().catch(() => {
+            if (video && typeof video.webkitEnterFullscreen === "function") {
+              try { video.webkitEnterFullscreen(); } catch (e) {}
             }
           });
-        } else if (stage && typeof stage.webkitRequestFullscreen === "function") {
+        } else if (typeof stage.webkitRequestFullscreen === "function") {
           stage.webkitRequestFullscreen();
+        } else if (video && typeof video.webkitEnterFullscreen === "function") {
+          try { video.webkitEnterFullscreen(); } catch (e) {}
         }
       } else {
         if (typeof document.exitFullscreen === "function") {
-          document.exitFullscreen().catch(() => {});
+          document.exitFullscreen();
         } else if (typeof document.webkitExitFullscreen === "function") {
           document.webkitExitFullscreen();
         }
       }
     }
+
+    let controlsHideTimer = null;
+
+    function revealPlayerControls() {
+      const stage = document.getElementById("playerStage");
+      if (!stage) return;
+      stage.classList.add("user-active");
+      clearTimeout(controlsHideTimer);
+      controlsHideTimer = setTimeout(() => {
+        stage.classList.remove("user-active");
+      }, 2500);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const stage = document.getElementById("playerStage");
+      if (stage) {
+        stage.addEventListener("mousemove", revealPlayerControls);
+        stage.addEventListener("mousedown", revealPlayerControls);
+        stage.addEventListener("touchstart", revealPlayerControls, { passive: true });
+      }
+    });
 
     function formatTime(sec) {
       if (!isFinite(sec) || sec < 0) return "00:00";
