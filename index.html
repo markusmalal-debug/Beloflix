@@ -938,6 +938,26 @@
       
     ];
 
+    const AD_VIDEOS = [
+      {
+        title: "Reklama 1",
+        url: "Chlievnet.mov"
+      },
+       {
+        title: "Reklama 2",
+        url: "BRB.mp4"
+      },
+       {
+        title: "Reklama 3",
+        url: "kampaň.mp4"
+      },
+       {
+        title: "Reklama 4",
+        url: "Klavin.mp4"
+      },
+      
+    ];
+
     const STORAGE_WATCHLIST = "beloflix_watchlist_v1";
     const STORAGE_PROGRESS = "beloflix_progress_v1";
 
@@ -957,6 +977,190 @@
       if (n === 1) return "1 zhliadnutie";
       if (n >= 2 && n <= 4) return `${n} zhliadnutia`;
       return `${n} zhliadnutí`;
+    }
+
+    const STORAGE_AD_STATE = "beloflix_ad_state_v1";
+
+    function getRandomAdInterval() {
+      return Math.floor(Math.random() * 4) + 3; // náhodné číslo 3, 4, 5 alebo 6
+    }
+
+    let adState = loadJson(STORAGE_AD_STATE, {
+      watchedSinceAd: 0,
+      nextAdAt: getRandomAdInterval(),
+      adIndex: 0
+    });
+
+    function saveAdState() {
+      try { localStorage.setItem(STORAGE_AD_STATE, JSON.stringify(adState)); } catch (e) {}
+    }
+
+    function shouldPlayAdBeforeMovie() {
+      if (!AD_VIDEOS.length) return false;
+      adState.watchedSinceAd = Number(adState.watchedSinceAd || 0) + 1;
+      if (!adState.nextAdAt || adState.nextAdAt < 3 || adState.nextAdAt > 6) {
+        adState.nextAdAt = getRandomAdInterval();
+      }
+
+      if (adState.watchedSinceAd >= adState.nextAdAt) {
+        adState.watchedSinceAd = 0;
+        adState.nextAdAt = getRandomAdInterval();
+        saveAdState();
+        return true;
+      }
+
+      saveAdState();
+      return false;
+    }
+
+    function playAdThenMovie(movie) {
+      const stage = document.getElementById("playerStage");
+      activeVideoEl = null;
+      stage.classList.remove("playing");
+
+      const adItem = AD_VIDEOS[Math.floor(Math.random() * AD_VIDEOS.length)];
+      adState.adIndex = (adState.adIndex + 1) % AD_VIDEOS.length;
+      saveAdState();
+
+      stage.innerHTML = `
+        <video id="adVideo" autoplay playsinline>
+          <source src="${escapeHtml(adItem.url)}" type="video/mp4" />
+          Tvoj prehliadač nepodporuje prehrávanie reklamy.
+        </video>
+        <div class="controls-overlay" onclick="event.stopPropagation()">
+          <div class="controls-bar">
+            <div class="controls-left">
+              <span class="time-readout" id="adCountdown">Reklama • Nepreskočiteľná</span>
+            </div>
+            <div class="controls-right">
+              <button class="ctrl-btn" id="adMuteBtn" onclick="toggleAdMute()">🔊</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const adVideo = document.getElementById("adVideo");
+      const countdownEl = document.getElementById("adCountdown");
+
+      adVideo.addEventListener("timeupdate", () => {
+        if (countdownEl && isFinite(adVideo.duration) && adVideo.duration > 0) {
+          const left = Math.max(0, Math.ceil(adVideo.duration - adVideo.currentTime));
+          countdownEl.textContent = `Reklama skončí o ${left} s`;
+        }
+      });
+
+      adVideo.addEventListener("ended", () => {
+        startActualMoviePlayer(movie);
+      });
+
+      adVideo.addEventListener("error", () => {
+        startActualMoviePlayer(movie);
+      });
+    }
+
+    function toggleAdMute() {
+      const adVideo = document.getElementById("adVideo");
+      const btn = document.getElementById("adMuteBtn");
+      if (!adVideo) return;
+      adVideo.muted = !adVideo.muted;
+      if (btn) btn.textContent = adVideo.muted ? "🔇" : "🔊";
+    }
+
+    function startActualMoviePlayer(movie) {
+      const stage = document.getElementById("playerStage");
+      activeVideoEl = null;
+
+      if (movie.videoUrl.includes("youtube.com") || movie.videoUrl.includes("youtu.be")) {
+        const embedUrl = convertToYoutubeEmbed(movie.videoUrl);
+        stage.classList.remove("playing");
+        stage.innerHTML = `<iframe src="${embedUrl}?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+      } else {
+        const hasSubtitles = Boolean(movie.subtitlesUrl && movie.subtitlesUrl.trim());
+        const trackTag = hasSubtitles
+          ? `<track id="subTrack" kind="subtitles" srclang="sk" label="Slovenčina" src="${escapeHtml(movie.subtitlesUrl)}" default />`
+          : "";
+
+        stage.innerHTML = `
+          <video id="beloVideo" autoplay playsinline crossorigin="anonymous" poster="${movie.poster}">
+            <source src="${movie.videoUrl}" type="video/mp4" />
+            ${trackTag}
+            Tvoj prehliadač nepodporuje prehrávanie videa.
+          </video>
+
+          <div class="center-pause-indicator" id="centerBadge">
+            <div class="center-pause-badge" id="centerBadgeText">⏸ Pauza</div>
+          </div>
+
+          <div class="controls-overlay" onclick="event.stopPropagation()">
+            <div class="timeline-row">
+              <input type="range" class="seek-bar" id="seekBar" min="0" max="100" step="0.1" value="0" />
+            </div>
+            <div class="controls-bar">
+              <div class="controls-left">
+                <button class="ctrl-btn primary" id="playPauseBtn" onclick="togglePlayPause()">⏸ Pauza</button>
+                <button class="ctrl-btn" onclick="skipSeconds(-10)">⏪ -10s</button>
+                <button class="ctrl-btn" onclick="skipSeconds(10)">+10s ⏩</button>
+                <button class="ctrl-btn" id="muteBtn" onclick="toggleMute()">🔊</button>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="1" oninput="changeVolume(this.value)" />
+                <span class="time-readout" id="timeReadout">00:00 / 00:00</span>
+              </div>
+
+              <div class="controls-right">
+                ${hasSubtitles ? `<button class="ctrl-btn active-cc" id="ccBtn" onclick="toggleSubtitles()" title="Zapnúť/vypnúť titulky">CC</button>` : ""}
+                <select class="speed-select" id="speedSelect" onchange="changeSpeed(this.value)" title="Rýchlosť prehrávania">
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2x</option>
+                </select>
+                <button class="ctrl-btn" onclick="toggleFullscreen()">⛶ Celá obrazovka</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const video = document.getElementById("beloVideo");
+        activeVideoEl = video;
+
+        const savedProg = watchProgress[movie.id];
+        video.addEventListener("loadedmetadata", () => {
+          if (savedProg && savedProg.time > 10 && (!video.duration || savedProg.time < video.duration - 15)) {
+            video.currentTime = savedProg.time;
+            showCenterBadge(`▶ Pokračuje sa od ${formatTime(savedProg.time)}`);
+          }
+          updateTimeline();
+        });
+
+        video.addEventListener("click", togglePlayPause);
+        video.addEventListener("play", () => {
+          stage.classList.add("playing");
+          const btn = document.getElementById("playPauseBtn");
+          if (btn) btn.textContent = "⏸ Pauza";
+          showCenterBadge("▶ Prehráva sa");
+        });
+        video.addEventListener("pause", () => {
+          stage.classList.remove("playing");
+          const btn = document.getElementById("playPauseBtn");
+          if (btn) btn.textContent = "▶ Prehrať";
+          persistCurrentProgress();
+          showCenterBadge("⏸ Pauza");
+        });
+        video.addEventListener("timeupdate", () => {
+          updateTimeline();
+          if (video.duration > 0) {
+            watchProgress[movie.id] = { time: video.currentTime, duration: video.duration };
+            saveProgress();
+          }
+        });
+
+        const seekBar = document.getElementById("seekBar");
+        seekBar.addEventListener("input", () => {
+          seekBar.style.setProperty("--seek-pct", `${seekBar.value}%`);
+          if (!video.duration) return;
+          video.currentTime = (seekBar.value / 100) * video.duration;
+        });
+      }
     }
 
     let watchlistIds = loadJson(STORAGE_WATCHLIST, []);
@@ -1270,18 +1474,84 @@
       return section;
     }
 
-    function openMovie(movie) {
+   function openMovie(movie) {
       activeMovie = movie;
       watchViews[movie.id] = getViewsCount(movie.id) + 1;
       saveViews();
+
       const modal = document.getElementById("playerModal");
-      const stage = document.getElementById("playerStage");
       activeVideoEl = null;
 
       document.getElementById("modalTitle").textContent = movie.title;
       document.getElementById("modalMeta").textContent = `${movie.year} • ${formatGenres(movie)} • ${movie.duration} • ${formatViews(getViewsCount(movie.id))}`;
       document.getElementById("modalDesc").textContent = movie.description;
       syncWatchlistButton(document.getElementById("modalWatchlistBtn"), movie.id, true);
+
+      modal.classList.add("open");
+
+      if (shouldPlayAdBeforeMovie()) {
+        playAdThenMovie(movie);
+      } else {
+        startActualMoviePlayer(movie);
+      }
+    }
+
+    function playAdThenMovie(movie) {
+      const stage = document.getElementById("playerStage");
+      activeVideoEl = null;
+      stage.classList.remove("playing");
+
+      const adItem = AD_VIDEOS[adState.adIndex % AD_VIDEOS.length];
+      adState.adIndex = (adState.adIndex + 1) % AD_VIDEOS.length;
+      saveAdState();
+
+      stage.innerHTML = `
+        <video id="adVideo" autoplay playsinline>
+          <source src="${escapeHtml(adItem.url)}" type="video/mp4" />
+          Tvoj prehliadač nepodporuje prehrávanie reklamy.
+        </video>
+        <div class="controls-overlay" onclick="event.stopPropagation()">
+          <div class="controls-bar">
+            <div class="controls-left">
+              <span class="time-readout" id="adCountdown">Reklama • Nepreskočiteľná</span>
+            </div>
+            <div class="controls-right">
+              <button class="ctrl-btn" id="adMuteBtn" onclick="toggleAdMute()">🔊</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const adVideo = document.getElementById("adVideo");
+      const countdownEl = document.getElementById("adCountdown");
+
+      adVideo.addEventListener("timeupdate", () => {
+        if (countdownEl && isFinite(adVideo.duration) && adVideo.duration > 0) {
+          const left = Math.max(0, Math.ceil(adVideo.duration - adVideo.currentTime));
+          countdownEl.textContent = `Reklama skončí o ${left} s`;
+        }
+      });
+
+      adVideo.addEventListener("ended", () => {
+        startActualMoviePlayer(movie);
+      });
+
+      adVideo.addEventListener("error", () => {
+        startActualMoviePlayer(movie);
+      });
+    }
+
+    function toggleAdMute() {
+      const adVideo = document.getElementById("adVideo");
+      const btn = document.getElementById("adMuteBtn");
+      if (!adVideo) return;
+      adVideo.muted = !adVideo.muted;
+      if (btn) btn.textContent = adVideo.muted ? "🔇" : "🔊";
+    }
+
+    function startActualMoviePlayer(movie) {
+      const stage = document.getElementById("playerStage");
+      activeVideoEl = null;
 
       if (movie.videoUrl.includes("youtube.com") || movie.videoUrl.includes("youtu.be")) {
         const embedUrl = convertToYoutubeEmbed(movie.videoUrl);
@@ -1366,16 +1636,14 @@
             saveProgress();
           }
         });
+
         const seekBar = document.getElementById("seekBar");
         seekBar.addEventListener("input", () => {
           seekBar.style.setProperty("--seek-pct", `${seekBar.value}%`);
           if (!video.duration) return;
           video.currentTime = (seekBar.value / 100) * video.duration;
         });
-
       }
-
-      modal.classList.add("open");
     }
 
     function persistCurrentProgress() {
