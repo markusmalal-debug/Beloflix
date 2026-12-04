@@ -610,6 +610,54 @@
       line-height: 1.55;
     }
 
+.newsletter-box {
+      border-top: 1px solid #262626;
+      padding: 28px 4%;
+      background: #181818;
+    }
+    .newsletter-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .newsletter-box h3 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+    .newsletter-box p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .newsletter-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .newsletter-form input[type="email"] {
+      background: #141414;
+      color: #fff;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 10px 14px;
+      font-size: 14px;
+      min-width: 240px;
+      outline: none;
+    }
+    .newsletter-form input[type="email"]:focus {
+      border-color: var(--red);
+    }
+    .newsletter-status {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 18px;
+      color: #46d369;
+    }
+    .newsletter-status.error {
+      color: #ff6b6b;
+    }
+    
     footer {
       border-top: 1px solid #262626;
       padding: 24px 4%;
@@ -731,6 +779,27 @@
     </div>
   </div>
 
+  <!-- Newsletter Beloflixu / zber e-mailov -->
+  <section class="newsletter-box" id="newsletterSection">
+    <div class="newsletter-inner">
+      <div>
+        <h3>Newsletter Beloflixu</h3>
+        <p>Zadaj svoj e-mail a dáme ti vedieť, keď pribudnú nové filmy.</p>
+      </div>
+      <form class="newsletter-form" id="newsletterForm" onsubmit="submitNewsletter(event)">
+        <input
+          type="email"
+          id="newsletterEmail"
+          placeholder="tvoj@email.sk"
+          required
+          aria-label="E-mailová adresa"
+        />
+        <button type="submit" class="btn btn-play" id="newsletterBtn">Odoberať</button>
+      </form>
+    </div>
+    <div class="newsletter-status" id="newsletterStatus"></div>
+  </section>
+  
   <footer>
     <span>BELOFLIX © 2026 – Súkromná filmotéka cez GitHub</span>
     <span>Ovládanie: Medzerník = Pauza/Prehrať • Šípky vľavo/vpravo = ±10 s</span>
@@ -1871,6 +1940,61 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    const FORMSPREE_ENDPOINT = "https://formspree.io/f/xjyrbakn";
+    const STORAGE_SUBSCRIBED_EMAILS = "beloflix_subscribers_v1";
+
+    function saveLocalSubscriber(email) {
+      try {
+        const list = loadJson(STORAGE_SUBSCRIBED_EMAILS, []);
+        if (!list.includes(email)) {
+          list.push(email);
+          localStorage.setItem(STORAGE_SUBSCRIBED_EMAILS, JSON.stringify(list));
+        }
+      } catch (e) {}
+    }
+
+    async function submitNewsletter(event) {
+      event.preventDefault();
+      const input = document.getElementById("newsletterEmail");
+      const btn = document.getElementById("newsletterBtn");
+      const statusEl = document.getElementById("newsletterStatus");
+      if (!input || !btn || !statusEl) return;
+
+      const email = input.value.trim();
+      if (!email) return;
+
+      statusEl.classList.remove("error");
+      statusEl.textContent = "Odosielam e-mail...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(FORMSPREE_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            email,
+            source: "Beloflix"
+          })
+        });
+
+        if (res.ok) {
+          saveLocalSubscriber(email);
+          input.value = "";
+          statusEl.textContent = "Ďakujeme! Tvoj e-mail bol pridaný na odber noviniek.";
+        } else {
+          throw new Error("Odoslanie zlyhalo");
+        }
+      } catch (err) {
+        statusEl.classList.add("error");
+        statusEl.textContent = "Nepodarilo sa odoslať e-mail. Skontroluj endpoint na Formspree alebo to skús neskôr.";
+      } finally {
+        btn.disabled = false;
+      }
     }
   </script>
 </body>
