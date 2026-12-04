@@ -767,6 +767,107 @@
     overflow: hidden;
   }
 }
+    .nl-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9999;
+}
+
+.nl-modal-backdrop.open {
+  display: flex;
+}
+
+.nl-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: #181818;
+  border: 1px solid #333;
+  border-radius: 10px;
+  padding: 28px 24px 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  text-align: center;
+}
+
+.nl-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: #aaa;
+  font-size: 20px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px 8px;
+}
+
+.nl-modal-close:hover {
+  color: #fff;
+}
+
+.nl-modal-badge {
+  display: inline-block;
+  color: #e50914;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+}
+
+.nl-modal-card h3 {
+  font-size: 22px;
+  margin-bottom: 8px;
+  color: #fff;
+}
+
+.nl-modal-card p {
+  font-size: 14px;
+  color: #b3b3b3;
+  margin-bottom: 18px;
+}
+
+.nl-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nl-modal-form input[type="email"] {
+  background: #141414;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 4px;
+  padding: 12px 14px;
+  font-size: 14px;
+  outline: none;
+}
+
+.nl-modal-form input[type="email"]:focus {
+  border-color: #e50914;
+}
+
+.nl-modal-form button {
+  width: 100%;
+  justify-content: center;
+  padding: 11px 16px;
+}
+
+.newsletter-status {
+  margin-top: 10px;
+  font-size: 13px;
+  min-height: 18px;
+  color: #46d369;
+}
+
+.newsletter-status.error {
+  color: #ff6b6b;
+}
   </style>
 </head>
 <body>
@@ -2021,60 +2122,118 @@
         .replace(/"/g, "&quot;");
     }
 
-    const FORMSPREE_ENDPOINT = "https://formspree.io/f/xjyrbakn";
-    const STORAGE_SUBSCRIBED_EMAILS = "beloflix_subscribers_v1";
+   const FORMSPREE_ENDPOINT = "https://formspree.io/f/xjyrbakn";
+const STORAGE_SUBSCRIBED_EMAILS = "beloflix_subscribers_v1";
+const STORAGE_NL_POPUP_DISMISSED = "beloflix_nl_popup_done_v1";
 
-    function saveLocalSubscriber(email) {
-      try {
-        const list = loadJson(STORAGE_SUBSCRIBED_EMAILS, []);
-        if (!list.includes(email)) {
-          list.push(email);
-          localStorage.setItem(STORAGE_SUBSCRIBED_EMAILS, JSON.stringify(list));
-        }
-      } catch (e) {}
+function saveLocalSubscriber(email) {
+  try {
+    const list = JSON.parse(localStorage.getItem(STORAGE_SUBSCRIBED_EMAILS) || "[]");
+    if (!list.includes(email)) {
+      list.push(email);
+      localStorage.setItem(STORAGE_SUBSCRIBED_EMAILS, JSON.stringify(list));
     }
+  } catch (e) {}
+}
 
-    async function submitNewsletter(event) {
-      event.preventDefault();
-      const input = document.getElementById("newsletterEmail");
-      const btn = document.getElementById("newsletterBtn");
-      const statusEl = document.getElementById("newsletterStatus");
-      if (!input || !btn || !statusEl) return;
+function openNewsletterPopup() {
+  const modal = document.getElementById("nlModal");
+  if (!modal) return;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+}
 
-      const email = input.value.trim();
-      if (!email) return;
+function closeNewsletterPopup() {
+  const modal = document.getElementById("nlModal");
+  if (!modal) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  try {
+    localStorage.setItem(STORAGE_NL_POPUP_DISMISSED, "1");
+  } catch (e) {}
+}
 
-      statusEl.classList.remove("error");
-      statusEl.textContent = "Odosielam e-mail...";
-      btn.disabled = true;
+async function submitNewsletterPopup(event) {
+  event.preventDefault();
+  const input = document.getElementById("newsletterPopupEmail");
+  const btn = document.getElementById("newsletterPopupBtn");
+  const statusEl = document.getElementById("newsletterPopupStatus");
+  if (!input || !btn || !statusEl) return;
 
-      try {
-        const res = await fetch(FORMSPREE_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-          },
-          body: JSON.stringify({
-            email,
-            source: "Beloflix"
-          })
-        });
+  const email = input.value.trim();
+  if (!email) return;
 
-        if (res.ok) {
-          saveLocalSubscriber(email);
-          input.value = "";
-          statusEl.textContent = "Ďakujeme! Tvoj e-mail bol pridaný na odber noviniek.";
-        } else {
-          throw new Error("Odoslanie zlyhalo");
-        }
-      } catch (err) {
-        statusEl.classList.add("error");
-        statusEl.textContent = "Nepodarilo sa odoslať e-mail. Skontroluj endpoint na Formspree alebo to skús neskôr.";
-      } finally {
-        btn.disabled = false;
-      }
+  statusEl.classList.remove("error");
+  statusEl.textContent = "Odosielam e-mail...";
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(FORMSPREE_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        email,
+        source: "Newsletter Beloflixu Popup"
+      })
+    });
+
+    if (res.ok) {
+      saveLocalSubscriber(email);
+      input.value = "";
+      statusEl.textContent = "Ďakujeme! Si prihlásený na odber noviniek.";
+      setTimeout(() => {
+        closeNewsletterPopup();
+      }, 1400);
+    } else {
+      throw new Error("Odoslanie zlyhalo");
     }
+  } catch (err) {
+    statusEl.classList.add("error");
+    statusEl.textContent = "Nepodarilo sa odoslať e-mail. Skontroluj endpoint na Formspree alebo to skús neskôr.";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const modal = document.getElementById("nlModal");
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeNewsletterPopup();
+    });
+  }
+
+  let alreadyHandled = false;
+  try {
+    alreadyHandled = localStorage.getItem(STORAGE_NL_POPUP_DISMISSED) === "1";
+  } catch (e) {}
+
+  if (!alreadyHandled) {
+    setTimeout(openNewsletterPopup, 1500);
+  }
+});
   </script>
+  <div class="nl-modal-backdrop" id="nlModal" aria-hidden="true">
+  <div class="nl-modal-card" role="dialog" aria-modal="true" aria-labelledby="nlModalTitle">
+    <button type="button" class="nl-modal-close" onclick="closeNewsletterPopup()" aria-label="Zavrieť">✕</button>
+    <div class="nl-modal-badge">BELOFLIX</div>
+    <h3 id="nlModalTitle">Newsletter Beloflixu</h3>
+    <p>Zadaj svoj e-mail a dáme ti vedieť hneď, keď pridáme nový film.</p>
+    <form class="nl-modal-form" id="newsletterPopupForm" onsubmit="submitNewsletterPopup(event)">
+      <input
+        type="email"
+        id="newsletterPopupEmail"
+        placeholder="tvoj@email.sk"
+        required
+        aria-label="E-mailová adresa"
+      />
+      <button type="submit" class="btn btn-play" id="newsletterPopupBtn">Odoberať novinky</button>
+    </form>
+    <div class="newsletter-status" id="newsletterPopupStatus"></div>
+  </div>
+</div>
 </body>
 </html>
